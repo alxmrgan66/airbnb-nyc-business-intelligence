@@ -1,0 +1,206 @@
+<?xml version='1.0' encoding='utf-8'?>
+<workbook version="18.1" original-version="18.1" source-platform="win">
+  <datasources>
+    <datasource name="airbnb" caption="Airbnb NYC 2019" inline="true" version="18.1">
+      <connection class="textscan" directory="Data" filename="AB_NYC_2019.csv" server="" password="">
+        <relation name="AB_NYC_2019.csv" table="[AB_NYC_2019.csv]" type="table" />
+        <cols header="yes" separator="," locale="en_US" charset="UTF-8">
+          <column name="id" datatype="integer" ordinal="0" />
+          <column name="name" datatype="string" ordinal="1" />
+          <column name="host_id" datatype="integer" ordinal="2" />
+          <column name="host_name" datatype="string" ordinal="3" />
+          <column name="neighbourhood_group" datatype="string" ordinal="4" />
+          <column name="neighbourhood" datatype="string" ordinal="5" />
+          <column name="latitude" datatype="real" ordinal="6" />
+          <column name="longitude" datatype="real" ordinal="7" />
+          <column name="room_type" datatype="string" ordinal="8" />
+          <column name="price" datatype="integer" ordinal="9" />
+          <column name="minimum_nights" datatype="integer" ordinal="10" />
+          <column name="number_of_reviews" datatype="integer" ordinal="11" />
+          <column name="last_review" datatype="date" ordinal="12" />
+          <column name="reviews_per_month" datatype="real" ordinal="13" />
+          <column name="calculated_host_listings_count" datatype="integer" ordinal="14" />
+          <column name="availability_365" datatype="integer" ordinal="15" />
+        </cols>
+      </connection>
+      <column name="[id]" caption="Id" datatype="integer" role="dimension" type="nominal" />
+      <column name="[name]" caption="Name" datatype="string" role="dimension" type="nominal" />
+      <column name="[host_id]" caption="Host Id" datatype="integer" role="dimension" type="nominal" />
+      <column name="[host_name]" caption="Host Name" datatype="string" role="dimension" type="nominal" />
+      <column name="[neighbourhood_group]" caption="Neighbourhood Group" datatype="string" role="dimension" type="nominal" />
+      <column name="[neighbourhood]" caption="Neighbourhood" datatype="string" role="dimension" type="nominal" />
+      <column name="[latitude]" caption="Latitude" datatype="real" role="measure" type="quantitative" />
+      <column name="[longitude]" caption="Longitude" datatype="real" role="measure" type="quantitative" />
+      <column name="[room_type]" caption="Room Type" datatype="string" role="dimension" type="nominal" />
+      <column name="[price]" caption="Price" datatype="integer" role="measure" type="quantitative" />
+      <column name="[minimum_nights]" caption="Minimum Nights" datatype="integer" role="measure" type="quantitative" />
+      <column name="[number_of_reviews]" caption="Number Of Reviews" datatype="integer" role="measure" type="quantitative" />
+      <column name="[last_review]" caption="Last Review" datatype="date" role="dimension" type="nominal" />
+      <column name="[reviews_per_month]" caption="Reviews Per Month" datatype="real" role="measure" type="quantitative" />
+      <column name="[calculated_host_listings_count]" caption="Calculated Host Listings Count" datatype="integer" role="measure" type="quantitative" />
+      <column name="[availability_365]" caption="Availability 365" datatype="integer" role="measure" type="quantitative" />
+      <column name="[Room Category]" caption="Room Category" datatype="string" role="dimension" type="nominal">
+        <calculation class="tableau" formula="IF [room_type] = &quot;Entire home/apt&quot; THEN &quot;Entire Home&quot; ELSEIF [room_type] = &quot;Private room&quot; THEN &quot;Private Room&quot; ELSEIF [room_type] = &quot;Shared room&quot; THEN &quot;Shared Room&quot; ELSE &quot;Other&quot; END" />
+      </column>
+      <column name="[Average Price per Night]" caption="Average Price per Night" datatype="real" role="measure" type="quantitative">
+        <calculation class="tableau" formula="[price] / [minimum_nights]" />
+      </column>
+      <column name="[Price Difference]" caption="Price Difference" datatype="real" role="measure" type="quantitative">
+        <calculation class="tableau" formula="[price] - { FIXED [neighbourhood_group], [neighbourhood] : AVG([price]) }" />
+      </column>
+      <column name="[Total Revenue]" caption="Total Revenue" datatype="real" role="measure" type="quantitative">
+        <calculation class="tableau" formula="[price] * [minimum_nights]" />
+      </column>
+      <column name="[Occupancy Rate]" caption="Occupancy Rate" datatype="real" role="measure" type="quantitative">
+        <calculation class="tableau" formula="[availability_365] / 365" />
+      </column>
+      <drill-paths>
+        <drill-path name="Neighbourhood Hierarchy">
+          <field>[neighbourhood_group]</field>
+          <field>[neighbourhood]</field>
+        </drill-path>
+        <drill-path name="Room Type Hierarchy">
+          <field>[Room Category]</field>
+          <field>[room_type]</field>
+        </drill-path>
+      </drill-paths>
+    </datasource>
+  </datasources>
+  <worksheets>
+    <worksheet name="Price vs Reviews">
+      <table>
+        <view>
+          <datasources>
+            <datasource name="airbnb" caption="Airbnb NYC 2019" />
+          </datasources>
+          <datasource-dependencies datasource="airbnb">
+            <column name="[price]" caption="Price" datatype="integer" role="measure" type="quantitative" />
+            <column-instance column="[price]" derivation="None" name="[none:price:nk]" pivot="key" type="nominal" />
+            <column name="[reviews_per_month]" caption="Reviews Per Month" datatype="real" role="measure" type="quantitative" />
+            <column-instance column="[reviews_per_month]" derivation="Avg" name="[avg:reviews_per_month:qk]" pivot="key" type="quantitative" />
+            <column name="[minimum_nights]" caption="Minimum Nights" datatype="integer" role="measure" type="quantitative" />
+            <column-instance column="[minimum_nights]" derivation="None" name="[none:minimum_nights:nk]" pivot="key" type="nominal" />
+            <column name="[Occupancy Rate]" caption="Occupancy Rate" datatype="real" role="measure" type="quantitative" />
+            <column-instance column="[Occupancy Rate]" derivation="None" name="[none:Occupancy Rate:nk]" pivot="key" type="nominal" />
+          </datasource-dependencies>
+          <filter class="quantitative" column="[airbnb].[none:price:nk]" included-values="non-null" />
+          <filter class="quantitative" column="[airbnb].[none:minimum_nights:nk]" included-values="non-null" />
+          <filter class="quantitative" column="[airbnb].[none:Occupancy Rate:nk]" included-values="non-null" />
+          <aggregation value="true" />
+        </view>
+        <style />
+        <panes>
+          <pane id="1">
+            <view />
+            <mark class="Line" />
+            <encodings />
+          </pane>
+        </panes>
+        <rows>[airbnb].[avg:reviews_per_month:qk]</rows>
+        <cols>[airbnb].[none:price:nk]</cols>
+      </table>
+    </worksheet>
+    <worksheet name="Neighbourhood Map">
+      <table>
+        <view>
+          <datasources>
+            <datasource name="airbnb" caption="Airbnb NYC 2019" />
+          </datasources>
+          <datasource-dependencies datasource="airbnb">
+            <column name="[longitude]" caption="Longitude" datatype="real" role="measure" type="quantitative" />
+            <column-instance column="[longitude]" derivation="Avg" name="[avg:longitude:qk]" pivot="key" type="quantitative" />
+            <column name="[latitude]" caption="Latitude" datatype="real" role="measure" type="quantitative" />
+            <column-instance column="[latitude]" derivation="Avg" name="[avg:latitude:qk]" pivot="key" type="quantitative" />
+            <column name="[neighbourhood]" caption="Neighbourhood" datatype="string" role="dimension" type="nominal" />
+            <column-instance column="[neighbourhood]" derivation="None" name="[none:neighbourhood:nk]" pivot="key" type="nominal" />
+            <column name="[calculated_host_listings_count]" caption="Calculated Host Listings Count" datatype="integer" role="measure" type="quantitative" />
+            <column-instance column="[calculated_host_listings_count]" derivation="Sum" name="[sum:calculated_host_listings_count:qk]" pivot="key" type="quantitative" />
+            <column name="[Price Difference]" caption="Price Difference" datatype="real" role="measure" type="quantitative" />
+            <column-instance column="[Price Difference]" derivation="Avg" name="[avg:Price Difference:qk]" pivot="key" type="quantitative" />
+            <column name="[Total Revenue]" caption="Total Revenue" datatype="real" role="measure" type="quantitative" />
+            <column-instance column="[Total Revenue]" derivation="Sum" name="[sum:Total Revenue:qk]" pivot="key" type="quantitative" />
+            <column name="[Occupancy Rate]" caption="Occupancy Rate" datatype="real" role="measure" type="quantitative" />
+            <column-instance column="[Occupancy Rate]" derivation="Avg" name="[avg:Occupancy Rate:qk]" pivot="key" type="quantitative" />
+            <column name="[neighbourhood_group]" caption="Neighbourhood Group" datatype="string" role="dimension" type="nominal" />
+            <column-instance column="[neighbourhood_group]" derivation="None" name="[none:neighbourhood_group:nk]" pivot="key" type="nominal" />
+            <column name="[price]" caption="Price" datatype="integer" role="measure" type="quantitative" />
+            <column-instance column="[price]" derivation="None" name="[none:price:nk]" pivot="key" type="nominal" />
+            <column name="[minimum_nights]" caption="Minimum Nights" datatype="integer" role="measure" type="quantitative" />
+            <column-instance column="[minimum_nights]" derivation="None" name="[none:minimum_nights:nk]" pivot="key" type="nominal" />
+            <column-instance column="[Occupancy Rate]" derivation="None" name="[none:Occupancy Rate:nk]" pivot="key" type="nominal" />
+          </datasource-dependencies>
+          <filter class="quantitative" column="[airbnb].[none:price:nk]" included-values="non-null" />
+          <filter class="quantitative" column="[airbnb].[none:minimum_nights:nk]" included-values="non-null" />
+          <filter class="quantitative" column="[airbnb].[none:Occupancy Rate:nk]" included-values="non-null" />
+          <aggregation value="true" />
+        </view>
+        <style />
+        <panes>
+          <pane id="1">
+            <view />
+            <mark class="Circle" />
+            <encodings>
+              <lod column="[airbnb].[none:neighbourhood:nk]" />
+              <lod column="[airbnb].[sum:calculated_host_listings_count:qk]" />
+              <lod column="[airbnb].[avg:Price Difference:qk]" />
+              <lod column="[airbnb].[sum:Total Revenue:qk]" />
+              <lod column="[airbnb].[avg:Occupancy Rate:qk]" />
+              <color column="[airbnb].[none:neighbourhood_group:nk]" />
+            </encodings>
+          </pane>
+        </panes>
+        <rows>[airbnb].[avg:latitude:qk]</rows>
+        <cols>[airbnb].[avg:longitude:qk]</cols>
+      </table>
+    </worksheet>
+    <worksheet name="Average Price by Group">
+      <table>
+        <view>
+          <datasources>
+            <datasource name="airbnb" caption="Airbnb NYC 2019" />
+          </datasources>
+          <datasource-dependencies datasource="airbnb">
+            <column name="[Average Price per Night]" caption="Average Price per Night" datatype="real" role="measure" type="quantitative" />
+            <column-instance column="[Average Price per Night]" derivation="Avg" name="[avg:Average Price per Night:qk]" pivot="key" type="quantitative" />
+            <column name="[neighbourhood_group]" caption="Neighbourhood Group" datatype="string" role="dimension" type="nominal" />
+            <column-instance column="[neighbourhood_group]" derivation="None" name="[none:neighbourhood_group:nk]" pivot="key" type="nominal" />
+            <column name="[price]" caption="Price" datatype="integer" role="measure" type="quantitative" />
+            <column-instance column="[price]" derivation="None" name="[none:price:nk]" pivot="key" type="nominal" />
+            <column name="[minimum_nights]" caption="Minimum Nights" datatype="integer" role="measure" type="quantitative" />
+            <column-instance column="[minimum_nights]" derivation="None" name="[none:minimum_nights:nk]" pivot="key" type="nominal" />
+            <column name="[Occupancy Rate]" caption="Occupancy Rate" datatype="real" role="measure" type="quantitative" />
+            <column-instance column="[Occupancy Rate]" derivation="None" name="[none:Occupancy Rate:nk]" pivot="key" type="nominal" />
+          </datasource-dependencies>
+          <filter class="quantitative" column="[airbnb].[none:price:nk]" included-values="non-null" />
+          <filter class="quantitative" column="[airbnb].[none:minimum_nights:nk]" included-values="non-null" />
+          <filter class="quantitative" column="[airbnb].[none:Occupancy Rate:nk]" included-values="non-null" />
+          <aggregation value="true" />
+        </view>
+        <style />
+        <panes>
+          <pane id="1">
+            <view />
+            <mark class="Bar" />
+            <encodings>
+              <color column="[airbnb].[none:neighbourhood_group:nk]" />
+            </encodings>
+          </pane>
+        </panes>
+        <rows>[airbnb].[none:neighbourhood_group:nk]</rows>
+        <cols>[airbnb].[avg:Average Price per Night:qk]</cols>
+      </table>
+    </worksheet>
+  </worksheets>
+  <dashboards>
+    <dashboard name="NYC Market Intelligence">
+      <size maxwidth="1200" minwidth="1200" maxheight="850" minheight="850" />
+      <zones>
+        <zone id="1" type-v2="layout-basic" x="0" y="0" w="100000" h="100000">
+          <zone id="2" name="Neighbourhood Map" x="0" y="0" w="60000" h="65000" />
+          <zone id="3" name="Average Price by Group" x="60000" y="0" w="40000" h="65000" />
+          <zone id="4" name="Price vs Reviews" x="0" y="65000" w="100000" h="35000" />
+        </zone>
+      </zones>
+    </dashboard>
+  </dashboards>
+</workbook>
